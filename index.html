@@ -20,9 +20,10 @@ let menuData={};
 function loadMenu(){
  const old=document.getElementById("menu-feed");if(old)old.remove();
  const script=document.createElement("script");script.id="menu-feed";
- script.src="https://docs.google.com/spreadsheets/d/1--G64YgQNbe4PFbF_vR-trGW-EXcU-sDxqeFcT3UzFw/gviz/tq?gid=0&range=A7:G11&headers=0&tqx=responseHandler:tenjinMenuResponse&cache="+Date.now();
+ script.src="https://docs.google.com/spreadsheets/d/1--G64YgQNbe4PFbF_vR-trGW-EXcU-sDxqeFcT3UzFw/gviz/tq?gid=0&range=A7:G11&headers=0&tqx=out:json%3BresponseHandler:tenjinMenuResponse&cache="+Date.now();
  script.onerror=()=>{script.remove();};document.head.append(script);
 }
+window.google=window.google||{};window.google.visualization=window.google.visualization||{};window.google.visualization.Query=window.google.visualization.Query||{};window.google.visualization.Query.setResponse=function(response){window.tenjinMenuResponse(response);};
 window.tenjinMenuResponse=function(response){
  if(response.status!=="ok"||!Array.isArray(response.table?.rows))return;
  const next={};for(const row of response.table.rows){const v=(row.c||[]).map(c=>c?.v??null);const id=v[3];if(!ids.includes(id)||next[id])continue;next[id]={names:{ja:v[0],zh:v[4],en:v[5],ko:v[6]},price:typeof v[1]==="number"&&Number.isFinite(v[1])&&v[1]>=0?v[1]:null,unit:typeof v[2]==="string"?v[2].slice(0,30):""};}
