@@ -16,9 +16,21 @@ const config={url:"https://mxtbxrcqilnvfvlqwlrc.supabase.co",key:"sb_publishable
 let client=null,stats=null,busy=false,failed=false;
 const cards=[...document.querySelectorAll("#products article")];
 cards.forEach((card,i)=>{const row=document.createElement("div");row.className="like-row";const price=document.createElement("small");price.className="product-price";const b=document.createElement("button");b.className="like";b.type="button";b.addEventListener("click",()=>vote(ids[i]));row.append(price,b);card.append(row);});
-function render(){const lang=document.documentElement.lang==="zh-Hans"?"zh":document.documentElement.lang;const t=labels[lang]||labels.ja;document.getElementById("mentaiko").textContent=t[0];document.getElementById("seasonal").textContent=t[1];document.getElementById("vote-status").textContent=failed?t[6]:stats?t[4]+" "+stats.remaining+"/10":t[3];cards.forEach((card,i)=>{card.querySelector(".product-price").textContent=t[2];const b=card.querySelector(".like");b.textContent="♡ "+(stats?stats.counts[ids[i]]??0:"—");b.disabled=!stats||busy||stats.remaining<=0;b.setAttribute("aria-label",card.querySelector("h3").textContent+" ♡");});const max=stats?Math.max(...ids.map(id=>stats.counts[id]||0)):0;document.getElementById("rank").textContent=max?t[5]+" · "+cards.filter((_,i)=>stats.counts[ids[i]]===max).map(c=>c.querySelector("h3").textContent).join(" / "):"";}
+let menuData={};
+function loadMenu(){
+ const old=document.getElementById("menu-feed");if(old)old.remove();
+ const script=document.createElement("script");script.id="menu-feed";
+ script.src="https://docs.google.com/spreadsheets/d/1--G64YgQNbe4PFbF_vR-trGW-EXcU-sDxqeFcT3UzFw/gviz/tq?gid=0&range=A7:G11&headers=0&tqx=responseHandler:tenjinMenuResponse&cache="+Date.now();
+ script.onerror=()=>{script.remove();};document.head.append(script);
+}
+window.tenjinMenuResponse=function(response){
+ if(response.status!=="ok"||!Array.isArray(response.table?.rows))return;
+ const next={};for(const row of response.table.rows){const v=(row.c||[]).map(c=>c?.v??null);const id=v[3];if(!ids.includes(id)||next[id])continue;next[id]={names:{ja:v[0],zh:v[4],en:v[5],ko:v[6]},price:typeof v[1]==="number"&&Number.isFinite(v[1])&&v[1]>=0?v[1]:null,unit:typeof v[2]==="string"?v[2].slice(0,30):""};}
+ menuData=next;render();
+};
+function render(){const lang=document.documentElement.lang==="zh-Hans"?"zh":document.documentElement.lang;const t=labels[lang]||labels.ja;document.getElementById("mentaiko").textContent=t[0];document.getElementById("seasonal").textContent=t[1];document.getElementById("vote-status").textContent=failed?t[6]:stats?t[4]+" "+stats.remaining+"/10":t[3];cards.forEach((card,i)=>{const item=menuData[ids[i]];const name=item?.names[lang];if(typeof name==="string"&&name.trim())card.querySelector("h3").textContent=name;card.querySelector(".product-price").textContent=item?.price!=null?"¥"+item.price.toLocaleString("ja-JP")+(item.unit?" / "+item.unit:""):t[2];const b=card.querySelector(".like");b.textContent="♡ "+(stats?stats.counts[ids[i]]??0:"—");b.disabled=!stats||busy||stats.remaining<=0;b.setAttribute("aria-label",card.querySelector("h3").textContent+" ♡");});const max=stats?Math.max(...ids.map(id=>stats.counts[id]||0)):0;document.getElementById("rank").textContent=max?t[5]+" · "+cards.filter((_,i)=>stats.counts[ids[i]]===max).map(c=>c.querySelector("h3").textContent).join(" / "):"";}
 async function refresh(){if(!client)return;const {data,error}=await client.rpc("tenjin_stats");if(error){failed=true;stats=null;}else{failed=false;stats=data;}render();}
 async function vote(id){if(busy||!stats||stats.remaining<=0)return;busy=true;render();try{const {error}=await client.rpc("tenjin_vote",{product:id});if(error)throw error;await refresh();}catch(e){failed=true;await refresh();}finally{busy=false;render();}}
-document.querySelectorAll("[data-lang]").forEach(b=>b.addEventListener("click",render));render();
+document.querySelectorAll("[data-lang]").forEach(b=>b.addEventListener("click",render));render();loadMenu();setInterval(loadMenu,60000);
 if(config.url&&config.key){try{const {createClient}=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");client=createClient(config.url,config.key);const {data,error}=await client.auth.getSession();if(error)throw error;if(!data.session){const result=await client.auth.signInAnonymously();if(result.error)throw result.error;}await refresh();setInterval(refresh,30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});}catch(e){failed=true;render();}}
 </script></body></html>
