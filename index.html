@@ -12,7 +12,7 @@ const keys=["draft","headline","intro","browse","menu","sample","plain","plainDe
 const labels={ja:["めんたいこ","季節限定","価格確認中","投票準備中","残り","人気 No.1","接続できません"],zh:["明太子","季节限定","价格待确认","点赞功能待连接","剩余","人气 No.1","连接失败"],en:["Mentaiko","Seasonal special","Price pending","Voting not connected","Remaining","Most popular","Connection failed"],ko:["명란","시즌 한정","가격 확인 중","투표 연결 준비 중","남은 표","인기 No.1","연결 실패"]};
 const ids=["plain","choc","sweet","mentaiko","seasonal"];
 // Set only a public Supabase URL and publishable/anon key after backend setup.
-const config={url:"",key:""};
+const config={url:"https://mxtbxrcqilnvfvlqwlrc.supabase.co",key:"sb_publishable_6q7j8ZfiyZcXYTQWxpl0uw_7JGeLXDC"};
 let client=null,stats=null,busy=false,failed=false;
 const cards=[...document.querySelectorAll("#products article")];
 cards.forEach((card,i)=>{const row=document.createElement("div");row.className="like-row";const price=document.createElement("small");price.className="product-price";const b=document.createElement("button");b.className="like";b.type="button";b.addEventListener("click",()=>vote(ids[i]));row.append(price,b);card.append(row);});
